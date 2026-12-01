@@ -16,12 +16,12 @@ begin
 			unit_monitor_cert_begin_date, 
 			coalesce(u.actual_90th_op_date, od90.nintieth_op_date) as op_date_90,
             extract(year from up.unit_monitor_cert_begin_date)   as umcbd_year,
-            extract(year from up.unit_monitor_cert_deadline)     as umcd_year,
-            extract(year from up.emissions_recording_begin_date) as erbd_year,
+            extract(year from up.umcd_pyd)     					 as umcd_year,
+            extract(year from up.erbd_pyd) 						 as erbd_year,
 			extract(year from pp.phase_monitor_cert_deadline)	 as pmcd_year,
 			least (
 				extract(year from up.unit_monitor_cert_begin_date),
-				extract(year from up.emissions_recording_begin_date)
+				extract(year from up.erbd_pyd)
 			) as first_year, -- default first year to earlier of year umcbd and erbd
 			least(extract(year from up.end_date), extract(year from p.end_date)) as last_year
         from camdsnap.unit_ss u
