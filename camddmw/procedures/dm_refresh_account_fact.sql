@@ -57,7 +57,7 @@ begin
 		   coalesce(oa.phase1_allocation, 0) as phase1_allocation,
 		   coalesce(oa.phase2a_allocation, 0) as phase2a_allocation,
 		   coalesce(oa.phase2b_allocation, 0) as phase2b_allocation,
-		   'AMS' as data_source,
+		   'AMSUNIT' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
@@ -103,7 +103,7 @@ begin
 		   null as phase1_allocation,
 		   null as phase2a_allocation,
 		   null as phase2b_allocation,
-		   'AMS' as data_source,
+		   'AMSFACLTY' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   f.nerc_region,
@@ -139,11 +139,7 @@ begin
 		   ap.prg_cd as prg_code,
 		   a.account_name,
 		   a.account_type_cd as account_type_code,
-		   case 
-		   	when atc.account_type_cd = 'SERDRES' then 'Early Reduction Reserve'
-		   	when atc.account_type_cd in ('ENFSURR', 'VOLSURR', 'CASURR') then 'Surrender Account'
-		   	else atc.account_type_description
-		   end as account_type,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   null as unit_id,
 		   null as unitid,
 		   null as epa_region,
@@ -169,7 +165,7 @@ begin
 		   null as phase1_allocation,
 		   null as phase2a_allocation,
 		   null as phase2b_allocation,
-		   'AMS' as data_source,
+		   'AMSOTHER' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   null as nerc_region,
@@ -195,8 +191,8 @@ begin
 	select a.acctnum_id as account_number,
 		   'NBP' as prg_code,
 		   a.acctname_nme as account_name,
-		   'UNIT' as account_type_code,
-		   'Unit Account' as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   uf.unit_id,
 		   uf.unitid,
 		   uf.epa_region,
@@ -210,13 +206,17 @@ begin
 		   null::numeric as phase1_allocation,
 		   null::numeric as phase2a_allocation,
 		   null::numeric as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSUNITNBP' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
 		   uf.nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date, uf.last_update_date) as last_update_date
 	from camdnats.taccount a
+		join camdnats.taccttype atype
+			on a.accttype_cd = atype.accttype_cd
+		join camdmd.account_type_code atc
+			on atype.account_type_cd = atc.account_type_cd
 		join camdsnap.unit_ss u 
 			on a.acctnum_id = u.account
 		join camddmw.unit_fact uf 
@@ -235,36 +235,14 @@ begin
 	select a.acctnum_id as account_number,
 		   'NBP' as prg_code,
 		   a.acctname_nme as account_name,
-		   case
-			when a.accttype_cd = 'OD' then 'OVERDF'
-			when a.accttype_cd = 'GA' then 'GENERAL'
-			when a.accttype_cd IN ('GS', 'OA') then 'SGENRES'
-			when a.accttype_cd = 'EA' then 'SPRMRES'
-			when a.accttype_cd = 'ER' then 'SERDRES'
-			when a.accttype_cd = 'OI' then 'SOPTRES'
-		 	when a.accttype_cd = 'SH' then 'SHOLD'
-		 	when a.accttype_cd = 'SU' then 'SURR'
-			else a.accttype_cd
-		   end as account_type_code,
-		   case 
-		   	when a.accttype_cd = 'OD' then 'Overdraft Account'
-			when a.accttype_cd = 'ER' then 'Early Reduction Reserve'
-		   	else atc.account_type_description 
-		   end as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   null as unit_id,
 		   null as unitid,
 		   f.epa_region,
 		   erc.epa_region_description, 
-		   case 
-		   	when a.accttype_cd = 'OD' then f.state
-		   	when a.accttype_cd = 'GA' or substr(a.acctnum_id, 1, 3) = 'OTC' then null
-		   	else substr(a.acctnum_id, 1, 2)
-		   end as state,
-		   case 
-		   	when a.accttype_cd = 'OD' then sc.state_name 
-		   	when a.accttype_cd = 'GA' or substr(a.acctnum_id, 1, 3) = 'OTC' then null
-		   	else sc.state_name
-		   end as state_name,
+		   sc.state_cd as state,
+		   sc.state_name,
 		   null as source_cat,
 		   f.fac_id,
 		   f.facility_name,
@@ -272,23 +250,17 @@ begin
 		   null::numeric as phase1_allocation,
 		   null::numeric as phase2a_allocation,
 		   null::numeric as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSODNBP' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   f.nerc_region,
 		   nrc.nerc_region_description as nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date) as last_update_date
 	from camdnats.taccount a
-		left join camdmd.account_type_code atc 
-			on atc.account_type_cd = case
-										when a.accttype_cd = 'GA' then 'GENERAL'
-										when a.accttype_cd = 'SH' then 'SHOLD'
-										when a.accttype_cd = 'SU' then 'SURR'
-										when a.accttype_cd = 'EA' then 'SPRMRES'
-										when a.accttype_cd IN ('GS', 'OA') then 'SGENRES'
-										when a.accttype_cd = 'OI' then 'SOPTRES'
-										when a.accttype_cd = 'ER' then 'SERDRES'
-									 end
+		join camdnats.taccttype atype
+			on a.accttype_cd = atype.accttype_cd
+		left join camdmd.account_type_code atc
+			on atype.account_type_cd = atc.account_type_cd
 		left join camdsnap.facility_ss f 
 			on case when a.accttype_cd = 'OD' 
 				then substr(a.acctnum_id, 1, 6)::numeric = f.oris_code
@@ -312,8 +284,8 @@ begin
 	select a.acctnum_id as account_number,
 		   'OTC' as prg_code,
 		   a.acctname_nme as account_name,
-		   'UNIT' as account_type_code,
-		   'Unit Account' as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   uf.unit_id,
 		   uf.unitid,
 		   uf.epa_region,
@@ -327,13 +299,17 @@ begin
 		   null::numeric as phase1_allocation,
 		   null::numeric as phase2a_allocation,
 		   null::numeric as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSUNITOTC' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
 		   uf.nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date, uf.last_update_date) as last_update_date
 	from camdnats.taccount a
+		join camdnats.taccttype atype
+			on a.accttype_cd = atype.accttype_cd
+		join camdmd.account_type_code atc
+			on atype.account_type_cd = atc.account_type_cd
 		join camdsnap.unit_ss u 
 			on a.acctnum_id = u.account
 		join camddmw.unit_fact uf 
@@ -352,8 +328,8 @@ begin
 	select a.acctnum_id as account_number,
 		   'OTC' as prg_code,
 		   a.acctname_nme as account_name,
-		   'OVERDF' as account_type_code,
-		   'Overdraft Account' as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   null as unit_id,
 		   null as unitid,
 		   f.epa_region,
@@ -367,13 +343,17 @@ begin
 		   null::numeric as phase1_allocation,
 		   null::numeric as phase2a_allocation,
 		   null::numeric as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSODOTC' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   f.nerc_region,
 		   nrc.nerc_region_description as nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date) as last_update_date
 	from camdnats.taccount a
+		join camdnats.taccttype atype
+			on a.accttype_cd = atype.accttype_cd
+		join camdmd.account_type_code atc
+			on atype.account_type_cd = atc.account_type_cd
 		left join camdsnap.facility_ss f 
 			on substr(a.acctnum_id, 1, 6)::numeric = f.oris_code
 		left join camdmd.epa_region_code erc 
@@ -397,7 +377,7 @@ begin
 		   ap.prg_cd as prg_code,
 		   a.account_name,
 		   a.account_type_cd as account_type_code,
-		   atc.account_type_description as account_type,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   uf.unit_id,
 		   uf.unitid,
 		   uf.epa_region,
@@ -411,7 +391,7 @@ begin
 		   coalesce(oa.phase1_allocation, 0) as phase1_allocation,
 		   coalesce(oa.phase2a_allocation, 0) as phase2a_allocation,
 		   coalesce(oa.phase2b_allocation, 0) as phase2b_allocation,
-		   'AMS' as data_source,
+		   'AMSUNITMOVE' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
@@ -427,7 +407,10 @@ begin
 				and uh.unit_history_type_cd = 'LOGICAL'
 		join camddmw.unit_fact uf 
 			on uh.unit_id = uf.unit_id 
-				and uf.op_year = (select max(ufm.op_year) from camddmw.unit_fact ufm where ufm.unit_id = uh.unit_id)
+				and uf.op_year = (select max(ufm.op_year) 
+									from camddmw.unit_fact ufm 
+									where ufm.unit_id = uh.unit_id 
+										and ufm.op_year <= extract(year from uh.effective_date) - 1)
 		left join camdsnap.original_allocation_ss oa 
 			on uh.unit_id = oa.unit_id 
 	where a.account_type_cd = 'UNIT'
@@ -445,8 +428,8 @@ begin
 	select a.acctnum_id as account_number,
 		   'NBP' as prg_code,
 		   a.acctname_nme as account_name,
-		   a.accttype_cd as account_type_code,
-		   'Unit Account' as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   uf.unit_id,
 		   uf.unitid,
 		   uf.epa_region,
@@ -460,19 +443,26 @@ begin
 		   null as phase1_allocation,
 		   null as phase2a_allocation,
 		   null as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSUNITMOVENBP' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
 		   uf.nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date, uh.add_date, uh.update_date, uf.last_update_date) as last_update_date
 	from camdnats.taccount a 
+	join camdnats.taccttype atype
+		on a.accttype_cd = atype.accttype_cd
+	join camdmd.account_type_code atc
+		on atype.account_type_cd = atc.account_type_cd
 	join camdsnap.unit_history_ss uh 
 		on a.acctnum_id = uh.old_account_number 
 			and uh.unit_history_type_cd = 'LOGICAL'
 	join camddmw.unit_fact uf 
 		on uh.unit_id = uf.unit_id 
-			and uf.op_year = (select max(ufm.op_year) from camddmw.unit_fact ufm where ufm.unit_id = uh.unit_id) 
+			and uf.op_year = (select max(ufm.op_year) 
+								from camddmw.unit_fact ufm 
+								where ufm.unit_id = uh.unit_id 
+									and ufm.op_year <= extract(year from uh.effective_date) - 1) 
 			and uf.state <> 'NH'
 	where a.accttype_cd = 'UA'
 		and (
@@ -487,8 +477,8 @@ begin
 	select a.acctnum_id as account_number,
 		   'OTC' as prg_code,
 		   a.acctname_nme as account_name,
-		   a.accttype_cd as account_type_code,
-		   'Unit Account' as account_type,
+		   atc.account_type_cd as account_type_code,
+		   coalesce(atc.campd_account_type, atc.account_type_description) as account_type,
 		   uf.unit_id,
 		   uf.unitid,
 		   uf.epa_region,
@@ -502,20 +492,26 @@ begin
 		   null as phase1_allocation,
 		   null as phase2a_allocation,
 		   null as phase2b_allocation,
-		   'NATS' as data_source,
+		   'NATSUNITMOVEOTC' as data_source,
 		   'DMLOAD' as userid,
 		   now() as add_date,
 		   uf.nerc_region,
 		   uf.nerc_description,
 		   greatest(to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date, uh.add_date, uh.update_date, uf.last_update_date) as last_update_date
 	from camdnats.taccount a
+	join camdnats.taccttype atype
+		on a.accttype_cd = atype.accttype_cd
+	join camdmd.account_type_code atc
+		on atype.account_type_cd = atc.account_type_cd
 	join camdsnap.unit_history_ss uh 
 		on a.acctnum_id = uh.old_account_number 
 			and uh.unit_history_type_cd = 'LOGICAL'
 	join camddmw.unit_fact uf 
 		on uh.unit_id = uf.unit_id 
-			and uf.op_year = (select max(ufm.op_year) from camddmw.unit_fact ufm where ufm.unit_id = uh.unit_id) 
-			and uf.state <> 'NH'
+			and uf.op_year = (select max(ufm.op_year) 
+								from camddmw.unit_fact ufm 
+								where ufm.unit_id = uh.unit_id 
+									and ufm.op_year <= extract(year from uh.effective_date) - 1) 
 	and exists(select tad.acctnum_id from camdnats.tars_allw_ded tad where tad.acctnum_id = a.acctnum_id and tad.compyear_dt::numeric <= 2002)
 	where a.accttype_cd = 'UA'
 		and (
@@ -571,42 +567,6 @@ begin
         coalesce(af.nerc_description, '')       <> coalesce(excluded.nerc_description, '') or
         coalesce(af.last_update_date, to_date('01/01/1900','mm/dd/yyyy')) <> coalesce(excluded.last_update_date, to_date('01/01/1900','mm/dd/yyyy'));
 	
-	
-	-- update account_type values 
-	--	these descriptions match what CAMPD is using for filters, 
-	--	which are not the same descriptions found in camdmd.account_type_code
-	update camddmw.account_fact
-		set account_type = CASE
-							WHEN account_type_code = 'UNIT' 
-								or account_type_code = 'UA' THEN 'Unit Account'
-							WHEN account_type_code = 'FACLTY' THEN 'Facility Account'
-							WHEN account_type_code = 'OVERDF' 
-								or account_type_code = 'OD' THEN 'Overdraft Account'
-							WHEN account_type_code = 'GENERAL' 
-								or account_type_code = 'GA' THEN 'General Account'
-							WHEN account_type_code = 'SHOLD' 
-								or account_type_code = 'SH' THEN 'State Holding Account'
-							WHEN account_type_code = 'SURR' 
-								or account_type_code = 'SU' 
-								or account_type_code = 'ENFSURR' 
-								or account_type_code = 'VOLSURR' 
-								or account_type_code = 'CASURR' THEN 'Surrender Account'
-							WHEN account_type_code = 'SPRMRES' 
-								or account_type_code = 'EA' THEN 'State Primary Reserve'
-							WHEN account_type_code = 'SGENRES' 
-								or account_type_code = 'GS' 
-								or account_type_code = 'OA' THEN 'State General Reserve'
-							WHEN account_type_code = 'SOPTRES' 
-								or account_type_code = 'OI' THEN 'State Opt-in Reserve'
-							WHEN account_type_code = 'SNSARES' THEN 'New Unit Set Aside Reserve Account'
-							WHEN account_type_code = 'SRETIRE' THEN 'State Retirement'
-							WHEN account_type_code = 'SOTHRES' THEN 'State Other Reserve'
-							WHEN account_type_code = 'SERDRES' 
-								or account_type_code = 'ER' THEN 'Early Reduction Reserve'
-							WHEN account_type_code = 'RESERVE' THEN 'EPA Reserve Account'
-							ELSE NULL
-						   END;
-
 	-- update info fields for unit accounts
 
 	-- op_status and op_status_info

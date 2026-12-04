@@ -1,0 +1,5 @@
+-----------------
+-- Constraints --
+-----------------
+
+ALTER TABLE CAMDNATS.TACCTTYPE ADD CONSTRAINT TACCTTYPE_PK PRIMARY KEY (ACCTTYPE_CD);

@@ -140,7 +140,7 @@ begin
 			t.tranevnt_cnt as transaction_id,
 			'OTC' as prg_code,
 			to_date(t.cnfrmdte_dt, 'YYYYMMDD') as transaction_date,
-			t.trantype_cd  as transaction_type_code,
+			ttc.trans_type_cd  as transaction_type_code,
 			ttc.trans_type_description as transaction_type,
 			t.numtrans_tot as transaction_total,
 			t.buyacct_id as buy_acct_number,
@@ -178,19 +178,10 @@ begin
 			'NATS' as data_source,
 			greatest(to_date(t.cnfrmdte_dt, 'YYYYMMDD'), af_buy.last_update_date, af_sell.last_update_date) as last_update_date
 		from camdnats.ttransact t
+		join camdnats.ttrantype tt
+			on t.trantype_cd = tt.trantype_cd
 		join camdmd.transaction_type_code ttc 
-			on (
-				t.trantype_cd = 'RC' and ttc.trans_type_cd = 'ERLYRED'
-				or t.trantype_cd = 'TE' and ttc.trans_type_cd = 'EMISS'
-				or t.trantype_cd = 'EC' and ttc.trans_type_cd = 'ERRCORR'
-				or t.trantype_cd = 'ER' and ttc.trans_type_cd = 'ERRREV'
-				or t.trantype_cd = 'IA' and ttc.trans_type_cd = 'INITALL'
-				or t.trantype_cd = 'OI' and ttc.trans_type_cd = 'OPTALL'
-				or t.trantype_cd = 'PE' and ttc.trans_type_cd = 'OFFPEN'
-				or t.trantype_cd = 'TR' and ttc.trans_type_cd = 'PRIVATE'
-				or t.trantype_cd = 'SA' and ttc.trans_type_cd = 'STATE'
-				or t.trantype_cd = 'TN' and ttc.trans_type_cd = 'TN'
-			) 
+			on tt.trans_type_cd = ttc.trans_type_cd
 		join camddmw.account_fact af_buy 
 			on (
 				(t.buyacct_id = af_buy.account_number and 'OTC' = af_buy.prg_code)
@@ -211,7 +202,7 @@ begin
 					and t.sellacct_id = af_sell.account_number
 					and af_sell.prg_code = 'NBP')
 			) 
-		where t.trantype_cd not in ('AD', 'DS', 'IE', 'OE', 'TD')
+		where t.trantype_cd not in ('AD', 'DS', 'IE', 'OE', 'TD', 'TC', 'OR', 'NC', 'TB')
 			and t.transtat_cd not in ('CA', 'RJ', 'PN')
 			and	(
 				exists (select a.tranevnt_cnt from camdnats.tallow a where a.tranevnt_cnt = t.tranevnt_cnt and a.allwyear_dt <= 2002)
@@ -228,7 +219,7 @@ begin
 			t.tranevnt_cnt as transaction_id,
 			'NBP' as prg_code,
 			to_date(t.cnfrmdte_dt, 'YYYYMMDD') as transaction_date,
-			t.trantype_cd  as transaction_type_code,
+			ttc.trans_type_cd as transaction_type_code,
 			ttc.trans_type_description as transaction_type,
 			t.numtrans_tot as transaction_total,
 			t.buyacct_id as buy_acct_number,
@@ -266,27 +257,15 @@ begin
 			'NATS' as data_source,
 			greatest(to_date(t.cnfrmdte_dt, 'YYYYMMDD'), af_buy.last_update_date, af_sell.last_update_date) as last_update_date
 		from camdnats.ttransact t
+		join camdnats.ttrantype tt
+			on t.trantype_cd = tt.trantype_cd
 		join camdmd.transaction_type_code ttc 
-			on (
-				t.trantype_cd = 'RC' and ttc.trans_type_cd = 'ERLYRED'
-				or t.trantype_cd = 'TE' and ttc.trans_type_cd = 'EMISS'
-				or t.trantype_cd = 'EC' and ttc.trans_type_cd = 'ERRCORR'
-				or t.trantype_cd = 'ER' and ttc.trans_type_cd = 'ERRREV'
-				or t.trantype_cd = 'IA' and ttc.trans_type_cd = 'INITALL'
-				or t.trantype_cd = 'OI' and ttc.trans_type_cd = 'OPTALL'
-				or t.trantype_cd = 'PE' and ttc.trans_type_cd = 'OFFPEN'
-				or t.trantype_cd = 'TR' and ttc.trans_type_cd = 'PRIVATE'
-				or t.trantype_cd = 'SA' and ttc.trans_type_cd = 'STATE'
-				or t.trantype_cd = 'TB' and ttc.trans_type_cd = 'TAKEBCK'
-				or t.trantype_cd = 'TN' and ttc.trans_type_cd = 'TN'
-				or t.trantype_cd = 'TC' and ttc.trans_type_cd = 'TC'
-				or t.trantype_cd = 'NC' and ttc.trans_type_cd = 'NC'
-			) 
+			on tt.trans_type_cd = ttc.trans_type_cd
 		join camddmw.account_fact af_buy 
 			on t.buyacct_id = af_buy.account_number and 'NBP' = af_buy.prg_code
 		join camddmw.account_fact af_sell 
 			on t.sellacct_id = af_sell.account_number and 'NBP' = af_sell.prg_code
-		where t.trantype_cd not in ('AD', 'DS', 'IE', 'OE', 'TD')
+		where t.trantype_cd not in ('AD', 'DS', 'IE', 'OE', 'TD', 'OR')
 			and t.transtat_cd not in ('CA', 'RJ', 'PN')
 			and exists (select a.tranevnt_cnt from camdnats.tallow a where a.tranevnt_cnt = t.tranevnt_cnt and a.allwyear_dt >= 2003)
 			and (

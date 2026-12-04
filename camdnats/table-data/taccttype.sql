@@ -1,0 +1,10 @@
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('EA','SPRMRES');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('ER','SERDRES');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('GA','GENERAL');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('GS','SGENRES');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('OA','SGENRES');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('OD','OVERDF');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('OI','SOPTRES');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('SH','SHOLD');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('SU','SURR');
+INSERT INTO camdnats.taccttype (accttype_cd,account_type_cd) VALUES ('UA','UNIT');
