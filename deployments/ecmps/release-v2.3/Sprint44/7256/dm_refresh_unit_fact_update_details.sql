@@ -98,6 +98,19 @@ begin
 									and (
 											extract(month from ubt.begin_date) <> 1 
 											or extract(day from ubt.begin_date) <> 1
+										)
+									and utyd.op_year = extract(year from ubt.end_date)
+									and (
+											extract(month from ubt.end_date) <> 12 
+											or extract(day from ubt.end_date) <> 31
+										)	then
+									utyd.unit_type_description || 
+										' (Started ' || to_char(ubt.begin_date, 'Mon DD, YYYY') || ')' || 
+										' (Ended ' || to_char(ubt.end_date, 'Mon DD, YYYY') || ')'
+								when utyd.op_year = extract(year from ubt.begin_date)
+									and (
+											extract(month from ubt.begin_date) <> 1 
+											or extract(day from ubt.begin_date) <> 1
 										) then
 									utyd.unit_type_description || ' (Started ' || to_char(ubt.begin_date, 'Mon DD, YYYY') || ')'
 								when utyd.op_year = extract(year from ubt.end_date)
@@ -139,8 +152,8 @@ begin
 			last_update_date = details.last_update_date
 	from (select uf.unit_id, 
 		 	     uf.op_year, 
-		 	     string_agg(upyd.phase, ', ') as info,
-		 	     greatest(max(upyd.last_update_date), uf.last_update_date) as last_update_date
+		 	     upyd.phase as info,
+		 	     greatest(upyd.last_update_date, uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.unit_phase_year_dim upyd
 				  on uf.unit_id = upyd.unit_id and uf.op_year = upyd.op_year and upyd."parameter" = 'NOX'
@@ -148,8 +161,7 @@ begin
 				    fullrefresh_in
 					or date_trunc('day', uf.add_date) >= incrementalrefreshdate_in
 				    or date_trunc('day', upyd.add_date) >= incrementalrefreshdate_in
-			    )		
-		  group by uf.unit_id, uf.op_year, uf.last_update_date) details
+			    )) details
 	where uf.unit_id = details.unit_id 
 		and uf.op_year = details.op_year;
 
@@ -159,8 +171,8 @@ begin
 			last_update_date = details.last_update_date
 	from (select uf.unit_id, 
 		 	     uf.op_year, 
-		 	     string_agg(upyd.phase, ', ') as info,
-		 	     greatest(max(upyd.last_update_date), uf.last_update_date) as last_update_date
+		 	     upyd.phase as info,
+		 	     greatest(upyd.last_update_date, uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.unit_phase_year_dim upyd
 				  on uf.unit_id = upyd.unit_id and uf.op_year = upyd.op_year and upyd."parameter" = 'SO2'
@@ -168,8 +180,7 @@ begin
 				    fullrefresh_in
 					or date_trunc('day', uf.add_date) >= incrementalrefreshdate_in
 				    or date_trunc('day', upyd.add_date) >= incrementalrefreshdate_in
-			    )		
-		  group by uf.unit_id, uf.op_year, uf.last_update_date) details
+			    )) details
 	where uf.unit_id = details.unit_id 
 		and uf.op_year = details.op_year;
 
@@ -184,6 +195,19 @@ begin
 									and (
 											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
 											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
+										)
+									and cyd.op_year = extract(year from uc.retire_date)
+									and (
+											extract(month from uc.retire_date) <> 12 
+											or extract(day from uc.retire_date) <> 31
+										) then
+									cyd.control_description || 
+										' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')' || 
+										' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
+								when cyd.op_year = extract(year from coalesce(uc.install_date, uc.opt_date))
+									and (
+											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
+											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
 										) then
 									cyd.control_description || ' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')'
 								when cyd.op_year = extract(year from uc.retire_date)
@@ -194,8 +218,8 @@ begin
 									cyd.control_description || ' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
 								else 
 									cyd.control_description
-							end , '<br>' 
-							order by coalesce(uc.install_date, uc.opt_date) nulls first) as info,
+							end , '|' 
+							order by coalesce(uc.install_date, uc.opt_date) nulls last, uc.control_cd) as info,
 		 	     greatest(max(cyd.last_update_date), uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.control_year_dim cyd
@@ -230,6 +254,19 @@ begin
 									and (
 											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
 											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
+										)
+									and cyd.op_year = extract(year from uc.retire_date)
+									and (
+											extract(month from uc.retire_date) <> 12 
+											or extract(day from uc.retire_date) <> 31
+										) then
+									cyd.control_description || 
+										' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')' || 
+										' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
+								when cyd.op_year = extract(year from coalesce(uc.install_date, uc.opt_date))
+									and (
+											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
+											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
 										) then
 									cyd.control_description || ' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')'
 								when cyd.op_year = extract(year from uc.retire_date)
@@ -240,8 +277,8 @@ begin
 									cyd.control_description || ' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
 								else 
 									cyd.control_description
-							end , '<br>' 
-							order by coalesce(uc.install_date, uc.opt_date) nulls first) as info,
+							end , '|' 
+							order by coalesce(uc.install_date, uc.opt_date) nulls last, uc.control_cd) as info,
 		 	     greatest(max(cyd.last_update_date), uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.control_year_dim cyd
@@ -276,6 +313,19 @@ begin
 									and (
 											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
 											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
+										)
+									and cyd.op_year = extract(year from uc.retire_date)
+									and (
+											extract(month from uc.retire_date) <> 12 
+											or extract(day from uc.retire_date) <> 31
+										) then
+									cyd.control_description || 
+										' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')' || 
+										' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
+								when cyd.op_year = extract(year from coalesce(uc.install_date, uc.opt_date))
+									and (
+											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
+											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
 										) then
 									cyd.control_description || ' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')'
 								when cyd.op_year = extract(year from uc.retire_date)
@@ -286,8 +336,8 @@ begin
 									cyd.control_description || ' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
 								else 
 									cyd.control_description
-							end , '<br>' 
-							order by coalesce(uc.install_date, uc.opt_date) nulls first) as info,
+							end , '|' 
+							order by coalesce(uc.install_date, uc.opt_date) nulls last, uc.control_cd) as info,
 		 	     greatest(max(cyd.last_update_date), uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.control_year_dim cyd
@@ -322,6 +372,19 @@ begin
 									and (
 											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
 											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
+										)
+									and cyd.op_year = extract(year from uc.retire_date)
+									and (
+											extract(month from uc.retire_date) <> 12 
+											or extract(day from uc.retire_date) <> 31
+										) then
+									cyd.control_description || 
+										' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')' || 
+										' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
+								when cyd.op_year = extract(year from coalesce(uc.install_date, uc.opt_date))
+									and (
+											extract(month from coalesce(uc.install_date, uc.opt_date)) <> 1 
+											or extract(day from coalesce(uc.install_date, uc.opt_date)) <> 1
 										) then
 									cyd.control_description || ' (Began ' || to_char(coalesce(uc.install_date, uc.opt_date), 'Mon DD, YYYY') || ')'
 								when cyd.op_year = extract(year from uc.retire_date)
@@ -332,8 +395,8 @@ begin
 									cyd.control_description || ' (Retired ' || to_char(uc.retire_date, 'Mon DD, YYYY') || ')'
 								else 
 									cyd.control_description
-							end , '<br>' 
-							order by coalesce(uc.install_date, uc.opt_date) nulls first) as info,
+							end , '|' 
+							order by coalesce(uc.install_date, uc.opt_date) nulls last, uc.control_cd) as info,
 		 	     greatest(max(cyd.last_update_date), uf.last_update_date) as last_update_date
 		  from camddmw.unit_fact uf
 			  inner join camddmw.control_year_dim cyd
@@ -369,8 +432,8 @@ begin
 		  from camddmw.unit_fact uf
 		  	inner join camdsnap.unit_capacity_ss uc
 		  		on uf.unit_id = uc.unit_id
-		  			and uc.begin_date <= to_date('12/31/' || uf.op_year, 'MM/DD/YYYY') 
-		  			and (uc.end_date is null or uc.end_date >= to_date('12/31/' || uf.op_year, 'MM/DD/YYYY'))
+		  			and extract(year from uc.begin_date) <= uf.op_year 
+		  			and (uc.end_date is null or extract(year from uc.end_date) >= uf.op_year)
 		  where uf.op_year < extract(year from current_date)
 		  	  and (
 				  	  fullrefresh_in
@@ -398,8 +461,8 @@ begin
 			  and not exists (select uc_sub.unit_cap_id 
 			  					  from camdsnap.unit_capacity_ss uc_sub 
 			  					  where uc_sub.unit_id = uf.unit_id
-			  					  	  and uc_sub.begin_date <= to_date('12/31/' || uf.op_year, 'MM/DD/YYYY') 
-		  							  and (uc_sub.end_date is null or uc_sub.end_date >= to_date('12/31/' || uf.op_year, 'MM/DD/YYYY')) )    
+			  					  	  and extract(year from uc_sub.begin_date) <= uf.op_year 
+		  							  and (uc_sub.end_date is null or extract(year from uc_sub.end_date) >= uf.op_year) )    
 		  order by uf.unit_id, uf.op_year, uc.begin_date desc nulls last)
 		  union all	
 		  (select distinct on (uf.unit_id, uf.op_year) 
@@ -439,9 +502,9 @@ begin
 			  and not exists (select uc_sub.unit_cap_id 
 			  					  from camdsnap.unit_capacity_ss uc_sub 
 			  					  where uc_sub.unit_id = uf.unit_id
-			  					  	  and extract(year from uc_sub.begin_date) < extract(year from current_date)
+			  					  	  and extract(year from uc_sub.begin_date) <= extract(year from current_date)
 		  							  and (uc_sub.end_date is null or extract(year from uc_sub.end_date) >= extract(year from current_date)) )    
-		  order by uf.unit_id, uf.op_year, uc.begin_date desc nulls last)) details
+		  order by uf.unit_id, uf.op_year, uc.begin_date desc)) details
 	where uf.unit_id = details.unit_id 
 		and uf.op_year = details.op_year;
 
