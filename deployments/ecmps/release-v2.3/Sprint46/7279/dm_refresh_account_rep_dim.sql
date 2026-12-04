@@ -20,8 +20,8 @@ begin
 	delete from camddmw.account_rep_dim;
 
 	insert into camddmw.account_rep_dim (account_number, prg_code, unit_id, 
-										 ppl_id, display_name, full_name, 
-										 rep_code, data_source, userid, add_date)
+											  ppl_id, display_name, full_name, 
+											  rep_code, data_source, userid, add_date)
 	--AMS accounts that are not UNIT or FACLTY accounts
 	select a.account_number,
 		   aprg.prg_cd as prg_code,
@@ -91,10 +91,13 @@ begin
 		on uh.old_fac_id = fp.fac_id
 			and fp.end_date is null
 			and fp.responsibility_id in ('PRM','ALT')
-			and exists (select p.prg_id 
+			and (
+				fp.prg_id is null 
+				or exists (select p.prg_id 
 							from camdsnap.program_ss p 
 							where p.prg_id = fp.prg_id 
 								and p.prg_code = 'ARP')
+			)
 	where a.account_type_cd = 'UNIT'
 	UNION ALL
 	--AMS FACLTY accounts
@@ -126,6 +129,23 @@ begin
 			)
 	where a.account_type_cd = 'FACLTY'
 	on conflict do nothing;
+
+	--update account_fact rep display columns
+	update camddmw.account_fact af
+		set prm_display_name = (select ard.ppl_id 
+									from camddmw.account_rep_dim ard 
+									where ard.account_number = af.account_number 
+										and ard.prg_code = af.prg_code 
+										and ard.rep_code = 'PRM'), 
+			alt_display_name = (select min(ard.ppl_id) 
+									from camddmw.account_rep_dim ard 
+									where ard.account_number = af.account_number 
+										and ard.prg_code = af.prg_code 
+										and ard.rep_code = 'ALT');
+
+	update camddmw.account_fact af
+		set prm_display_block = prm_display_name,
+			alt_display_block = alt_display_name;
 
 	result_out := true;
     

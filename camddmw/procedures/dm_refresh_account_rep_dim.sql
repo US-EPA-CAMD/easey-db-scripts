@@ -91,10 +91,13 @@ begin
 		on uh.old_fac_id = fp.fac_id
 			and fp.end_date is null
 			and fp.responsibility_id in ('PRM','ALT')
-			and exists (select p.prg_id 
+			and (
+				fp.prg_id is null 
+				or exists (select p.prg_id 
 							from camdsnap.program_ss p 
 							where p.prg_id = fp.prg_id 
 								and p.prg_code = 'ARP')
+			)
 	where a.account_type_cd = 'UNIT'
 	UNION ALL
 	--AMS FACLTY accounts
