@@ -49,7 +49,7 @@ begin
 	
 	-- unit account is the buying account for at least one AMS transaction during the op_year
 	insert into camddmw.unit_fact (unit_id, op_year, fac_id, facility_name, orispl_code, unitid, comm_op_date, comr_op_date, userid, add_date, data_source, last_update_date)
-	select distinct
+	select 
 		u.unit_id,
 		avy.valid_year,
 		f.fac_id,
@@ -61,17 +61,26 @@ begin
 		'DMLOAD' as userid,
 		now() as add_date,
 		'ACCOUNT' as data_source,
-		greatest(u.add_date, u.update_date, f.add_date, f.update_date, a.add_date, a.update_date, t.trans_date, t.update_date) as last_update_date
+		max(greatest(u.add_date, u.update_date, f.add_date, f.update_date, a.add_date, a.update_date, t.trans_date, t.update_date)) as last_update_date
 	from camdsnap.unit_ss u	
 	inner join camdsnap.facility_ss f on u.fac_id = f.fac_id
 	cross join camddmw.allowance_valid_year avy
 	inner join camdsnap.account_ss a on u.account = a.account_number
 	inner join camdsnap.transaction_ss t on a.account_id = t.buy_account_id and avy.valid_year = extract(year from t.trans_date)
-	where not exists (select uf.unit_id from camddmw.unit_fact uf where uf.unit_id = u.unit_id and uf.op_year = avy.valid_year);	
+	where not exists (select uf.unit_id from camddmw.unit_fact uf where uf.unit_id = u.unit_id and uf.op_year = avy.valid_year)
+	group by 
+		u.unit_id,
+		avy.valid_year,
+		f.fac_id,
+		f.facility_name,
+		f.oris_code,
+		u.unitid,
+		u.comm_op_date,
+		u.comr_op_date;	
 
 	-- unit account is the buying account for at least one NATS transaction during the op_year
 	insert into camddmw.unit_fact (unit_id, op_year, fac_id, facility_name, orispl_code, unitid, comm_op_date, comr_op_date, userid, add_date, data_source, last_update_date)
-	select distinct
+	select 
 		u.unit_id,
 		avy.valid_year,
 		f.fac_id,
@@ -83,13 +92,22 @@ begin
 		'DMLOAD' as userid,
 		now() as add_date,
 		'ACCOUNT' as data_source,
-		greatest(u.add_date, u.update_date, f.add_date, f.update_date, to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date) as last_update_date
+		max(greatest(u.add_date, u.update_date, f.add_date, f.update_date, to_date(a.dateadd_dt, 'YYYYMMDD'), a.last_update_date)) as last_update_date
 	from camdsnap.unit_ss u	
 	inner join camdsnap.facility_ss f on u.fac_id = f.fac_id
 	cross join camddmw.allowance_valid_year avy
 	inner join camdnats.taccount a on u.account = a.acctnum_id
 	inner join camdnats.ttransact t on a.acctnum_id = t.buyacct_id and avy.valid_year::text = substr(t.cnfrmdte_dt, 1, 4)
-	where not exists (select uf.unit_id from camddmw.unit_fact uf where uf.unit_id = u.unit_id and uf.op_year = avy.valid_year);	
+	where not exists (select uf.unit_id from camddmw.unit_fact uf where uf.unit_id = u.unit_id and uf.op_year = avy.valid_year)
+	group by 
+		u.unit_id,
+		avy.valid_year,
+		f.fac_id,
+		f.facility_name,
+		f.oris_code,
+		u.unitid,
+		u.comm_op_date,
+		u.comr_op_date;	
 	
 	-- unit account has final compliance for the op_year in AMS data
 	insert into camddmw.unit_fact (unit_id, op_year, fac_id, facility_name, orispl_code, unitid, comm_op_date, comr_op_date, userid, add_date, data_source, last_update_date)
@@ -450,7 +468,7 @@ begin
 		sic_code_description = sic.sic_code_description,
 		nerc_region = f.nerc_region,
 		nerc_description = nrc.nerc_region_description,
-		last_update_date = greatest(uf.last_update_date, f.add_date, f.update_date, u.add_date, u.update_date)
+		last_update_date = greatest(uf.last_update_date, f.add_date, f.update_date, u.add_date, u.update_date, uh.add_date, uh.update_date)
 	from camdsnap.unit_history_ss uh
 	inner join camdsnap.facility_ss f	
 		on uh.old_fac_id = f.fac_id
