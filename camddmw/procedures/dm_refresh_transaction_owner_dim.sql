@@ -18,14 +18,13 @@ declare
     vErrorConstraintName        text;
     
     vRecord						record;
+	
+	vOwnerLoadDate				date;
 begin
-	-- full refresh - load records for all transaction_fact records
-
-	-- incremental refresh 
 	-- 	load records for transaction_fact records where
-	--	-- transaction_fact add_date is on or after the date to go back to AND either of the following conditions are met
-	--	--	--	transaction_fact trans_date is on or before the date to go back to AND owner begin date is on or before the date to go back to AND owner end date is one or after the date to go back to OR
-	--	--	--	owner begin date is on or before transaction_fact trans_date AND owner end date is one or after transaction_fact trans_date	
+	--	-- transaction_fact trans_date is on or before 03/08/2003 AND owner begin date is on or before 03/08/2003 AND owner end date is on or after 03/08/2003; OR
+	--	-- transaction_fact trans_date is after 03/08/2003 AND owner begin date is on or before trans_date AND owner end date is on or after trans_date
+	vOwnerLoadDate := to_date('03/08/2003', 'mm/dd/yyyy');
 	
 	insert into camddmw.transaction_owner_dim as tod (transaction_id, prg_code, account_number, own_type, own_display,
 													  own_id, ppl_id, buy_or_sell, data_source, userid, add_date, last_update_date)
@@ -57,19 +56,13 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date)						
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', uo.begin_date) <= vOwnerLoadDate
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= vOwnerLoadDate)					
 			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', uo.begin_date) <= tf.transaction_date
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
@@ -111,19 +104,13 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', uo.begin_date) <= vOwnerLoadDate
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', uo.begin_date) <= tf.transaction_date
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
@@ -169,19 +156,13 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', uo.begin_date) <= vOwnerLoadDate
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', uo.begin_date) <= tf.transaction_date
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
@@ -223,19 +204,13 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', uo.begin_date) <= vOwnerLoadDate
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', uo.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', uo.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', uo.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', uo.begin_date) <= tf.transaction_date
+				and (uo.end_date is null or date_trunc('day', uo.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
@@ -250,8 +225,8 @@ begin
 		   tf.prg_code,
 		   tf.buy_acct_number as account_number,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name) as own_display,
 		   ao.comp_id as own_id,
 		   ao.ppl_id as ppl_id,
@@ -281,26 +256,20 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', ao.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', ao.begin_date) <= vOwnerLoadDate
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', ao.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', ao.begin_date) <= tf.transaction_date
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
 		     tf.prg_code,
-		     coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
-		   			c.comp_name), 
+		     coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			  bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   			  c.comp_name), 
 			 ao.comp_id,
 			 ao.ppl_id,
 			 tf.buy_acct_number
@@ -310,8 +279,8 @@ begin
 		   tf.prg_code,
 		   tf.sell_acct_number as account_number,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name) as own_display,
 		   ao.comp_id as own_id,
 		   ao.ppl_id as ppl_id,
@@ -341,26 +310,20 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', ao.begin_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', ao.begin_date) <= vOwnerLoadDate
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.begin_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', ao.begin_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', ao.begin_date) <= tf.transaction_date
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
 		     tf.prg_code,
-		     coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
-		   			c.comp_name), 
+		     coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			  bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   			  c.comp_name), 
 			 ao.comp_id,
 			 ao.ppl_id,
 			 tf.sell_acct_number
@@ -370,8 +333,8 @@ begin
 		   tf.prg_code,
 		   tf.buy_acct_number as account_number,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name) as own_display,
 		   ao.own_id as own_id,
 		   ao.ppl_id as ppl_id,
@@ -399,26 +362,20 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', ao.start_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', ao.start_date) <= vOwnerLoadDate
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.start_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', ao.start_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', ao.start_date) <= tf.transaction_date
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
 		     tf.prg_code,
-		     coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
-		   			c.comp_name), 
+		     coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			  bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   			  c.comp_name), 
 			 ao.own_id,
 			 ao.ppl_id,
 			 tf.buy_acct_number
@@ -428,8 +385,8 @@ begin
 		   tf.prg_code,
 		   tf.sell_acct_number as account_number,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name) as own_display,
 		   ao.own_id as own_id,
 		   ao.ppl_id as ppl_id,
@@ -457,26 +414,20 @@ begin
 								and tod.prg_code = tf.prg_code)
 		and (
 			(
-				fullrefresh_in
-				and date_trunc('day', ao.start_date) <= date_trunc('day', tf.transaction_date)
-				and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date)						
-			)
+				tf.transaction_date <= vOwnerLoadDate
+				and date_trunc('day', ao.start_date) <= vOwnerLoadDate
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= vOwnerLoadDate)					
+			)	
 			or (
-				date_trunc('day', tf.add_date) >= incrementalrefreshdate_in
-				and (
-					(date_trunc('day', tf.transaction_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.start_date) <= incrementalrefreshdate_in
-						and date_trunc('day', ao.end_date) >= incrementalrefreshdate_in)
-					or (date_trunc('day', ao.start_date) <= date_trunc('day', tf.transaction_date)
-						and date_trunc('day', ao.end_date) >= date_trunc('day', tf.transaction_date))
-				)		
+				date_trunc('day', ao.start_date) <= tf.transaction_date
+				and (ao.end_date is null or date_trunc('day', ao.end_date) >= tf.transaction_date)
 			)
 		)
 	group by tf.transaction_id,
 		     tf.prg_code,
-		     coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
-		   			c.comp_name), 
+		     coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			  bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   			  c.comp_name), 
 			 ao.own_id,
 			 ao.ppl_id,
 			 tf.sell_acct_number
@@ -497,7 +448,10 @@ begin
 	end if;	
 	
 	-- fill in remaining account_owner_id values using a sequence
-	for vRecord in (select distinct own_id from camddmw.transaction_owner_dim order by own_id)
+	for vRecord in (select distinct own_id 
+						from camddmw.transaction_owner_dim 
+						where account_owner_id is null 
+						order by own_id)
 	loop
 		with seq as (select nextval('camddmw.account_owner_dim_seq') as value)
 		update camddmw.transaction_owner_dim tod
@@ -506,7 +460,10 @@ begin
 		where tod.own_id = vRecord.own_id;
 	end loop;
 
-	for vRecord in (select distinct ppl_id from camddmw.transaction_owner_dim order by ppl_id)
+	for vRecord in (select distinct ppl_id 
+						from camddmw.transaction_owner_dim 
+						where account_owner_id is null 
+						order by ppl_id)
 	loop
 		with seq as (select nextval('camddmw.account_owner_dim_seq') as value)
 		update camddmw.transaction_owner_dim tod
