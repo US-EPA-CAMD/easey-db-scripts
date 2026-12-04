@@ -112,8 +112,8 @@ begin
 		   ao.ppl_id as ppl_id,
 		   c.comp_id as own_id,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name, 
 		   			agy.agency_name) as own_display,
 		   'AMS' as data_source,
@@ -146,8 +146,8 @@ begin
 		   ao.ppl_id,
 		   c.comp_id as own_id,
 		   'OWN' as own_type,
-		   coalesce(cu.LAST_NAME || ', ' || cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
-		   			bpp.LAST_NAME || ', ' || bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
+		   coalesce(cu.FIRST_NAME || CASE WHEN cu.MIDDLE_INITIAL IS NOT NULL THEN ' ' || cu.MIDDLE_INITIAL ELSE '' END || ' ' || cu.LAST_NAME || CASE WHEN cu.SUFFIX IS NOT NULL THEN ' ' || cu.SUFFIX ELSE '' end, 
+		   			bpp.FIRST_NAME || CASE WHEN bpp.MIDDLE_INITIAL IS NOT NULL THEN ' ' || bpp.MIDDLE_INITIAL ELSE '' END || ' ' || bpp.LAST_NAME || CASE WHEN bpp.SUFFIX IS NOT NULL THEN ' ' || bpp.SUFFIX ELSE '' end, 
 		   			c.comp_name) as own_display,
 		   'NATS' as data_source,
 		   'DMLOAD' as userid,
@@ -219,6 +219,10 @@ begin
 		on uo.own_id = c.comp_id
 	where a.accttype_cd = 'UA'
 	on conflict do nothing;
+	
+	--trim own_display values
+	update camddmw.account_owner_dim
+		set own_display = trim(own_display);
 
 	--update account_owner_dim account_owner_id column
 	for vRecord in (select distinct own_id from camddmw.account_owner_dim order by own_id)
