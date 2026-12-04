@@ -1,10 +1,11 @@
--- PROCEDURE: camdecmpsaux.init_and_close_em_submission_access(text, numeric, text, text)
+-- PROCEDURE: camdecmpsaux.init_and_close_em_submission_access(text, integer, text, text)
 
 DROP PROCEDURE IF EXISTS camdecmpsaux.init_and_close_em_submission_access(text, numeric, text, text);
+DROP PROCEDURE IF EXISTS camdecmpsaux.init_and_close_em_submission_access(text, integer, text, text);
 
 CREATE OR REPLACE PROCEDURE camdecmpsaux.init_and_close_em_submission_access(
 	v_sysdate text,
-	v_fac_id numeric,
+	v_fac_id integer,
 	INOUT v_result text,
 	INOUT v_error_msg text)
 LANGUAGE 'plpgsql'
@@ -365,8 +366,9 @@ BEGIN
 					RAISE EXCEPTION 'Failed to update collateral EM data for ESA changes: %', V_COLLATERAL_ERROR_MSG;
 				END IF;
 
-				IF CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD IS NULL OR
-					CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD = 'NOLOAD' THEN
+				IF CLOSE_ACCESS_REC.EM_SUB_TYPE_CD = 'INITIAL' AND
+					(CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD IS NULL OR
+					 CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD = 'NOLOAD') THEN
 					-- send extension notification for missing and failed submissions 					
 					CALL camdecmpsaux.ADD_WINDOW_EMAIL(156::numeric, 'submissionReminder',
 											CLOSE_ACCESS_REC.MON_PLAN_ID,
