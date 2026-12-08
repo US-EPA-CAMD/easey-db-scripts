@@ -21,9 +21,102 @@ declare
 	
 	vOwnerLoadDate				date;
 begin
-	-- 	load records for transaction_fact records where
-	--	-- transaction_fact trans_date is on or before 03/08/2003 AND owner begin date is on or before 03/08/2003 AND owner end date is on or after 03/08/2003; OR
-	--	-- transaction_fact trans_date is after 03/08/2003 AND owner begin date is on or before trans_date AND owner end date is on or after trans_date
+	-- delete any existing records where the data may have changed
+	delete from camddmw.transaction_owner_dim tod
+		where (
+			fullrefresh_in -- full refresh; should not be any records in the table
+			or exists (select tf.transaction_id
+						from camddmw.transaction_fact tf
+							join camdsnap.unit_owner_ss uo
+								on uo.unit_id in (tf.buy_unit_id, tf.sell_unit_id)
+							join camdsnap.company_ss c 
+								on uo.own_id = c.comp_id 
+						where tf.buy_account_type_code in ('UNIT')
+							and (
+								tf.add_date >= incrementalrefreshdate_in -- transaction added
+								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+								or uo.add_date >= incrementalrefreshdate_in -- unit owner data added
+								or uo.update_date >= incrementalrefreshdate_in -- unit owner data updated
+								or c.add_date >= incrementalrefreshdate_in -- company data added
+								or c.update_date >= incrementalrefreshdate_in -- company data updated
+							)) -- data updated for unit accounts
+			or exists (select tf.transaction_id
+						from camddmw.transaction_fact tf
+							join camdsnap.account_ss a
+								on a.account_number in (tf.buy_acct_number, tf.sell_acct_number)
+							join camdsnap.account_facility_ss af
+								on a.account_id = af.account_id 
+							join camdsnap.unit_ss u
+								on af.fac_id = u.fac_id
+							join camdsnap.unit_owner_ss uo
+								on u.unit_id = uo.unit_id 
+							join camdsnap.company_ss c 
+								on uo.own_id = c.comp_id
+						where tf.buy_account_type_code in ('FACLTY')
+							and tf.prg_code not in ('OTC','NBP')
+							and (
+								tf.add_date >= incrementalrefreshdate_in -- transaction added
+								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+								or uo.add_date >= incrementalrefreshdate_in -- unit owner data added
+								or uo.update_date >= incrementalrefreshdate_in -- unit owner data updated
+								or c.add_date >= incrementalrefreshdate_in -- company data added
+								or c.update_date >= incrementalrefreshdate_in -- company data updated
+							)) -- data updated for facility accounts
+			or exists (select tf.transaction_id
+						from camddmw.transaction_fact tf
+							join camdsnap.account_ss a
+								on a.account_number in (tf.buy_acct_number, tf.sell_acct_number) 
+							join camdsnap.account_owner_ss ao
+								on a.account_id = ao.account_id 
+									and coalesce(ao.comp_id, ao.ppl_id) is not null
+							left join camdsnap.company_ss c 
+								on ao.comp_id = c.comp_id 
+							left join camdams.binding_party_person bpp  
+								on ao.ppl_id = bpp.ppl_id  
+							left join camd.cdx_user cu  
+								on ao.ppl_id = cu.ppl_id
+							where tf.buy_account_type_code not in ('UNIT','FACLTY')
+								and tf.prg_code not in ('OTC','NBP')
+							and (
+								tf.add_date >= incrementalrefreshdate_in -- transaction added
+								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+								or ao.add_date >= incrementalrefreshdate_in -- account owner data added
+								or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
+								or c.add_date >= incrementalrefreshdate_in -- company data added
+								or c.update_date >= incrementalrefreshdate_in -- company data updated
+								or bpp.add_date >= incrementalrefreshdate_in -- binding party person data added
+								or bpp.update_date >= incrementalrefreshdate_in -- binding party person data updated
+								or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
+								or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
+							)) -- data updated for other accounts (AMS)
+			or exists (select tf.transaction_id
+						from camddmw.transaction_fact tf 
+							join camdnats.tacct_owner ao
+								on ao.acctnum_id in (tf.buy_acct_number, tf.sell_acct_number) 
+									and coalesce(ao.own_id, ao.ppl_id) is not null
+							left join camdsnap.company_ss c 
+								on ao.own_id = c.comp_id  
+							left join camd.cdx_user cu  
+								on ao.ppl_id = cu.ppl_id
+							where tf.sell_account_type_code not in ('UNIT')
+								and tf.prg_code in ('OTC','NBP')
+							and (
+								tf.add_date >= incrementalrefreshdate_in -- transaction added
+								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+								or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
+								or c.add_date >= incrementalrefreshdate_in -- company data added
+								or c.update_date >= incrementalrefreshdate_in -- company data updated
+								or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
+								or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
+							)) -- data updated for other accounts (NATS)
+		);	
+
+	/* 	
+	*	load records for transaction_fact records where
+	*	-- no transaction_owner_dim records exists for the transaction_id + prg_code AND either of the following conditions are true:
+	*		-- transaction_fact trans_date is on or before 03/08/2003 AND owner begin date is on or before 03/08/2003 AND owner end date is on or after 03/08/2003; OR
+	*		-- transaction_fact trans_date is after 03/08/2003 AND owner begin date is on or before trans_date AND owner end date is on or after trans_date
+	*/
 	vOwnerLoadDate := to_date('03/08/2003', 'mm/dd/yyyy');
 	
 	insert into camddmw.transaction_owner_dim as tod (transaction_id, prg_code, account_number, own_type, own_display,
@@ -49,7 +142,7 @@ begin
 		on tf.buy_unit_id = uo.unit_id 
 	join camdsnap.company_ss c 
 		on uo.own_id = c.comp_id 
-	where tf.buy_account_type_code in ('UA','UNIT')
+	where tf.buy_account_type_code in ('UNIT')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
 							where tod.transaction_id = tf.transaction_id
@@ -97,7 +190,7 @@ begin
 		on tf.sell_unit_id = uo.unit_id 
 	join camdsnap.company_ss c 
 		on uo.own_id = c.comp_id 
-	where tf.sell_account_type_code in ('UA','UNIT')
+	where tf.sell_account_type_code in ('UNIT')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
 							where tod.transaction_id = tf.transaction_id
@@ -248,7 +341,7 @@ begin
 		on ao.ppl_id = bpp.ppl_id  
 	left join camd.cdx_user cu  
 		on ao.ppl_id = cu.ppl_id
-	where tf.buy_account_type_code not in ('UA','UNIT','FACLTY')
+	where tf.buy_account_type_code not in ('UNIT','FACLTY')
 		and tf.prg_code not in ('OTC','NBP')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
@@ -302,7 +395,7 @@ begin
 		on ao.ppl_id = bpp.ppl_id  
 	left join camd.cdx_user cu  
 		on ao.ppl_id = cu.ppl_id
-	where tf.sell_account_type_code not in ('UA','UNIT','FACLTY')
+	where tf.sell_account_type_code not in ('UNIT','FACLTY')
 		and tf.prg_code not in ('OTC','NBP')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
@@ -354,7 +447,7 @@ begin
 		on ao.ppl_id = bpp.ppl_id  
 	left join camd.cdx_user cu  
 		on ao.ppl_id = cu.ppl_id
-	where tf.buy_account_type_code not in ('UA','UNIT')
+	where tf.buy_account_type_code not in ('UNIT')
 		and tf.prg_code in ('OTC','NBP')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
@@ -406,7 +499,7 @@ begin
 		on ao.ppl_id = bpp.ppl_id  
 	left join camd.cdx_user cu  
 		on ao.ppl_id = cu.ppl_id
-	where tf.sell_account_type_code not in ('UA','UNIT')
+	where tf.sell_account_type_code not in ('UNIT')
 		and tf.prg_code in ('OTC','NBP')
 		and not exists (select tod.transaction_id 
 							from camddmw.transaction_owner_dim tod 
