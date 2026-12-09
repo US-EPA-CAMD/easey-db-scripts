@@ -31,15 +31,14 @@ begin
 								on uo.unit_id in (tf.buy_unit_id, tf.sell_unit_id)
 							join camdsnap.company_ss c 
 								on uo.own_id = c.comp_id 
-						where tf.buy_account_type_code in ('UNIT')
-							and (
+						where (
 								tf.add_date >= incrementalrefreshdate_in -- transaction added
 								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
 								or uo.add_date >= incrementalrefreshdate_in -- unit owner data added
 								or uo.update_date >= incrementalrefreshdate_in -- unit owner data updated
 								or c.add_date >= incrementalrefreshdate_in -- company data added
 								or c.update_date >= incrementalrefreshdate_in -- company data updated
-							)) -- data updated for unit accounts
+							  )) -- data updated for unit accounts
 			or exists (select tf.transaction_id
 						from camddmw.transaction_fact tf
 							join camdsnap.account_ss a
@@ -52,8 +51,7 @@ begin
 								on u.unit_id = uo.unit_id 
 							join camdsnap.company_ss c 
 								on uo.own_id = c.comp_id
-						where tf.buy_account_type_code in ('FACLTY')
-							and tf.prg_code not in ('OTC','NBP')
+						where tf.prg_code not in ('OTC','NBP')
 							and (
 								tf.add_date >= incrementalrefreshdate_in -- transaction added
 								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
@@ -66,6 +64,7 @@ begin
 						from camddmw.transaction_fact tf
 							join camdsnap.account_ss a
 								on a.account_number in (tf.buy_acct_number, tf.sell_acct_number) 
+									and a.account_type_cd not in ('UNIT','FACLTY')
 							join camdsnap.account_owner_ss ao
 								on a.account_id = ao.account_id 
 									and coalesce(ao.comp_id, ao.ppl_id) is not null
@@ -75,40 +74,41 @@ begin
 								on ao.ppl_id = bpp.ppl_id  
 							left join camd.cdx_user cu  
 								on ao.ppl_id = cu.ppl_id
-							where tf.buy_account_type_code not in ('UNIT','FACLTY')
-								and tf.prg_code not in ('OTC','NBP')
-							and (
-								tf.add_date >= incrementalrefreshdate_in -- transaction added
-								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
-								or ao.add_date >= incrementalrefreshdate_in -- account owner data added
-								or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
-								or c.add_date >= incrementalrefreshdate_in -- company data added
-								or c.update_date >= incrementalrefreshdate_in -- company data updated
-								or bpp.add_date >= incrementalrefreshdate_in -- binding party person data added
-								or bpp.update_date >= incrementalrefreshdate_in -- binding party person data updated
-								or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
-								or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
-							)) -- data updated for other accounts (AMS)
+							where tf.prg_code not in ('OTC','NBP')
+								and (
+									tf.add_date >= incrementalrefreshdate_in -- transaction added
+									or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+									or ao.add_date >= incrementalrefreshdate_in -- account owner data added
+									or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
+									or c.add_date >= incrementalrefreshdate_in -- company data added
+									or c.update_date >= incrementalrefreshdate_in -- company data updated
+									or bpp.add_date >= incrementalrefreshdate_in -- binding party person data added
+									or bpp.update_date >= incrementalrefreshdate_in -- binding party person data updated
+									or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
+									or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
+								)) -- data updated for other accounts (AMS)
 			or exists (select tf.transaction_id
 						from camddmw.transaction_fact tf 
+							join camdnats.taccount a
+								on a.acctnum_id in (tf.buy_acct_number, tf.sell_acct_number) 
+									and a.accttype_cd <> 'UA'
 							join camdnats.tacct_owner ao
 								on ao.acctnum_id in (tf.buy_acct_number, tf.sell_acct_number) 
 									and coalesce(ao.own_id, ao.ppl_id) is not null
 							left join camdsnap.company_ss c 
-								on ao.own_id = c.comp_id  
+								on ao.own_id = c.comp_id
 							left join camd.cdx_user cu  
 								on ao.ppl_id = cu.ppl_id
-							where tf.sell_account_type_code not in ('UNIT')
-								and tf.prg_code in ('OTC','NBP')
-							and (
-								tf.add_date >= incrementalrefreshdate_in -- transaction added
-								or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
-								or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
-								or c.add_date >= incrementalrefreshdate_in -- company data added
-								or c.update_date >= incrementalrefreshdate_in -- company data updated
-								or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
-								or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
-							)) -- data updated for other accounts (NATS)
+							where tf.prg_code in ('OTC','NBP')
+								and (
+									tf.add_date >= incrementalrefreshdate_in -- transaction added
+									or tf.last_update_date >= incrementalrefreshdate_in -- transaction data updated
+									or ao.update_date >= incrementalrefreshdate_in -- account owner data updated
+									or c.add_date >= incrementalrefreshdate_in -- company data added
+									or c.update_date >= incrementalrefreshdate_in -- company data updated
+									or cu.add_date >= incrementalrefreshdate_in -- cdx user data added
+									or cu.update_date >= incrementalrefreshdate_in -- cdx user data updated
+								)) -- data updated for other accounts (NATS)
 		);	
 
 	/* 	
