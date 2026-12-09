@@ -1,7 +1,5 @@
 create or replace procedure camddmw.dm_refresh_rep_year_dim
 (
-    in  fullRefresh_in              boolean,
-    in  increamentalRefreshDate_in  date,
     out errorJson_out               json,
     out result_out                  boolean
 )
@@ -21,6 +19,11 @@ declare
     vErrorColumnName            text;
     vErrorConstraintName        text;
 begin
+    
+    -------------------------
+    -- *REP_YEAR_DIM_TEMP* --
+    -------------------------
+    
     
     -----------------------
     -- Create Temp Table --
@@ -120,6 +123,70 @@ begin
              where  ( excluded.end_date is null or excluded.end_date > rep_year_dim_temp.end_date ); --? Check this.
     
     
+    ------------------------------------------------------------------------------------------
+    -- Generate Ended Program Specific Records That Started During Facility Specific Record --
+    ------------------------------------------------------------------------------------------
+    raise notice 'Generate Ended Program Specific Records';
+    
+    insert
+      into  REP_YEAR_DIM_TEMP
+            ( unit_id, op_year, ppl_id, prg_code, is_program_specific, rep_code, begin_date, end_date, data_source, userid, add_date )
+    select  cmb.unit_id,
+            cmb.op_year,
+            cmb.ppl_id,
+            cmb.prg_code,
+            cmb.is_program_specific,
+            cmb.rep_code,
+            cmb.begin_date,
+            cmb.end_date,
+            cmb.data_source,
+            'DMLOAD' as userid,
+            now() as add_date
+      from  (
+                select  unp.unit_id,
+                        unf.op_year,
+                        unp.ppl_id,
+                        prg.prg_code,
+                        unp.responsibility_id as rep_code,
+                        unp.begin_date,
+                        max( unp_all.end_date) as end_date,
+                        true as is_program_specific,
+                        'CAMD_OLD_DURING' as data_source
+                  from  camdsnap.UNIT_PEOPLE_SS unp
+                        join camddmw.UNIT_FACT unf
+                          on unf.op_year >= extract( year from unp.begin_date )
+                         and ( unp.end_date is null or unf.op_year <= extract( year from unp.end_date ) )
+                         and unf.unit_id = unp.unit_id
+                        join camdsnap.PROGRAM_SS prg using ( prg_id )
+                        join camdsnap.UNIT_PEOPLE_SS unp_all
+                          on unp_all.unit_id = unp.unit_id
+						 and unp_all.responsibility_id = unp.responsibility_id
+						 and unp_all.ppl_id = unp.ppl_id
+						 and unp_all.prg_id is null
+						 and unp_all.end_date is not null
+						 and unp.begin_date between unp_all.begin_date and coalesce(unp_all.end_date, current_date)
+                   		 and unp.begin_date <> unp_all.begin_date
+                 where  unp.prg_id is not null
+                   and  unp.end_date is not null
+                   and  unp.end_date::date = '2017-12-08'::date
+                   and  unp.responsibility_id in ( 'PRM', 'ALT' )
+                 group
+                    by  unf.op_year,
+                        unp.unit_id,
+                        unp.ppl_id,
+                        prg.prg_code,
+                        unp.responsibility_id,
+                        unp.begin_date
+            ) cmb
+        on  conflict ( unit_id, op_year, ppl_id, prg_code, is_program_specific, rep_code, begin_date )
+        do  update
+               set  end_date        = excluded.end_date,
+                    data_source     = excluded.data_source, --? Check this
+                    userid          = excluded.userid,
+                    add_date        = excluded.add_date
+             where  ( excluded.end_date is null or excluded.end_date > rep_year_dim_temp.end_date ); --? Check this.
+    
+    
     -----------------------------------------------
     -- Generate Active Facility Specific Records --
     -----------------------------------------------
@@ -161,6 +228,34 @@ begin
                  where  fcp.prg_id is null
                    and  fcp.end_date is null
                    and  fcp.responsibility_id in ( 'PRM', 'ALT' )
+                   and  (
+                   			(
+                   				pyd.prg_code not in ('OTC', 'NBP', 'CAIRNOX', 'CAIROS', 'CAIRSO2')
+                    			-- only use non-program specific rep records for years prior to 2017 if no program-specific rep records exist
+                    			and (
+                    					pyd.op_year >= 2017
+                    					or not exists (select unt_ppl.unt_ppl_id
+	                    								from camdsnap.unit_people_ss unt_ppl
+	                    									join camdsnap.unit_program_ss uprg
+	                    										on unt_ppl.unit_id = uprg.unit_id
+	                    											and uprg.prg_code = pyd.prg_code
+	                    								where unt_ppl.unit_id = pyd.unit_id
+	                    									and unt_ppl.responsibility_id = fcp.responsibility_id)
+                    				)
+                   			)
+                    		 -- OTC, NBP, CAIR reps all ended before the change to non-program specific reps
+                    		 --		only use non-program specific rep records if no program-specific rep records exist
+                    		or (
+                    			pyd.prg_code in ('OTC', 'NBP', 'CAIRNOX', 'CAIROS', 'CAIRSO2')
+                    			and not exists (select unt_ppl.unt_ppl_id
+                    								from camdsnap.unit_people_ss unt_ppl
+                    									join camdsnap.unit_program_ss uprg
+                    										on unt_ppl.unit_id = uprg.unit_id
+                    											and uprg.prg_code = pyd.prg_code
+                    								where unt_ppl.unit_id = pyd.unit_id
+                    									and unt_ppl.responsibility_id = fcp.responsibility_id)
+                    		   )
+                    	)	   
                  group
                     by  pyd.op_year,
                         pyd.unit_id,
@@ -223,6 +318,41 @@ begin
                  where  fcp.end_date is not null
                    and  fcp.end_date::date != '2017-12-08'::date
                    and  fcp.responsibility_id in ( 'PRM', 'ALT' )
+                   and  (
+                    		-- include all program-specific rep records
+                    		fcp.prg_id is not null
+                    		 -- OTC, NBP, CAIR reps all ended before the change to non-program specific reps
+                    		 --		only use non-program specific rep records if no program-specific rep records exist
+                    		or (
+                    			pyd.prg_code in ('OTC', 'NBP', 'CAIRNOX', 'CAIROS', 'CAIRSO2')
+                    			and not exists (select unt_ppl.unt_ppl_id
+                    								from camdsnap.unit_people_ss unt_ppl
+                    								where unt_ppl.unit_id = unp.unit_id
+                    									and unt_ppl.prg_id = unp.prg_id
+                    									and unt_ppl.responsibility_id = fcp.responsibility_id)
+                    		   )
+                   			-- only use non-program specific rep records for years for which the unit has a program_year_dim record
+                   			--	and only use non-program specific rep records for years prior to 2017 if no program-specific rep records exist
+                   			or (
+                   				pyd.prg_code not in ('OTC', 'NBP', 'CAIRNOX', 'CAIROS', 'CAIRSO2') 
+                   				/*and pyd.op_year between (select min(op_year) 
+			                   								from camddmw.program_year_dim pyd_max 
+			                   								where pyd_max.unit_id = pyd.unit_id 
+			                   									and pyd_max.prg_code = pyd.prg_code) 
+			                   						and (select max(op_year) 
+			                   								from camddmw.program_year_dim pyd_max 
+			                   								where pyd_max.unit_id = pyd.unit_id 
+			                   									and pyd_max.prg_code = pyd.prg_code)*/
+                    			and (
+                    					pyd.op_year >= 2017
+                    					or not exists (select unt_ppl.unt_ppl_id
+		                    								from camdsnap.unit_people_ss unt_ppl
+		                    								where unt_ppl.unit_id = unp.unit_id
+		                    									and unt_ppl.prg_id = unp.prg_id
+		                    									and unt_ppl.responsibility_id = fcp.responsibility_id)
+                    				)
+			                   )	
+                   		)
                  group  --? Group by is under end_date in the requirements
                     by  pyd.op_year,
                         pyd.unit_id,
@@ -330,7 +460,8 @@ begin
     raise notice 'Update Begin Dates for Non-Program-Specific Temp Tables Rows Replacing Program-Specific Rows';
     
     update  REP_YEAR_DIM_TEMP tmp
-       set  begin_date = unp.begin_date
+       set  begin_date = unp.begin_date,
+       		data_source = 'UPD_W_PRG_BEGIN'
       from  camdsnap.UNIT_PEOPLE_SS unp
             join camdsnap.PROGRAM_SS prg using ( prg_id )
      where  -- REP_YEAR_DIM_TEMP rows are not program-specific and begin and end date range span 2017-12-08.
@@ -349,6 +480,11 @@ begin
        and  unp.end_date is not null
        and  unp.end_date::date = '2017-12-08'::date
        and  unp.responsibility_id in ( 'PRM', 'ALT' );
+    
+
+    --------------------
+    -- *REP_YEAR_DIM* --
+    --------------------
     
     
     -----------------------------------
@@ -445,6 +581,21 @@ begin
                    and  exs.prg_code = tmp.prg_code
                    and  exs.ppl_id = tmp.ppl_id
                    and  exs.rep_code = tmp.rep_code
+                   and  exs.begin_date = tmp.begin_date
+            )
+       and  not exists
+            (
+                select  1
+                  from  REP_YEAR_DIM_TEMP exs
+                 where  exs.unit_id = tmp.unit_id
+                   and  exs.op_year = tmp.op_year
+                   and  exs.prg_code = tmp.prg_code
+                   and  exs.ppl_id = tmp.ppl_id
+                   and  exs.rep_code = tmp.rep_code
+                   and  exs.is_program_specific
+                   and  exs.begin_date <> tmp.begin_date
+                   and  exs.begin_date between tmp.begin_date and coalesce(tmp.end_date, current_date)
+                   and  exs.end_date between tmp.begin_date and coalesce(tmp.end_date, current_date)
             )
         on  -- end_date should (will) be null.
             -- ppl_id should be the same value when the other conflict columns are the same.
