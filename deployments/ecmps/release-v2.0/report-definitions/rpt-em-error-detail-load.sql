@@ -39,7 +39,7 @@ BEGIN
 ------------------------------------------------------------------------------------------------
 	tableOrder := tableOrder + 1;
 	INSERT INTO camdaux.datatable(dataset_cd, table_order, template_cd, sql_statement)
-	VALUES(datasetCode, tableOrder, 'ERRDTL', 'SELECT * FROM {SCHEMA}.rpt_em_error_details($1, $2, $3)')
+	VALUES(datasetCode, tableOrder, 'ERRDTL', 'SELECT * FROM {SCHEMA}.rpt_em_error_details($1, $2, $3, $4)')
 	RETURNING datatable_id INTO datatableId;
 
 	/***** COLUMNS *****/
@@ -57,5 +57,6 @@ BEGIN
 	VALUES
     (datatableId, 1, 'monitorPlanId', null),
 		(datatableId, 2, 'date', null),
-		(datatableId, 3, 'hour', null);
+		(datatableId, 3, 'hour', null),
+		(datatableId, 4, 'dailyTestSumId', null);
 END $$;

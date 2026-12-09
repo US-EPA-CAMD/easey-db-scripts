@@ -1,0 +1,14 @@
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('EC','Error Correction','ERRCORR');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('ER','Error Reversal','ERRREV');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('IA','Initial Allocation','INITALL');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('NC','Termination of NBP allowances into CAIROS','NC');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('OI','Opt-In Allocation','OPTALL');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('OR','Allocation from Other Reserve',null);
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('PE','Penalty Deduction','OFFPEN');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('RC','Early Reduction Allocation','ERLYRED');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('SA','State Reallocation','STATE');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('TB','Takeback for Underutilization','TAKEBCK');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('TC','Terminate to CAIROS','TC');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('TE','Emissions Deduction','EMISS');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('TN','Terminate NOx Budget Programs Allowances','TN');
+INSERT INTO camdnats.ttrantype (trantype_cd,trandesc_desc,TRANS_TYPE_CD) VALUES ('TR','Private Trade','PRIVATE');

@@ -1,10 +1,11 @@
--- PROCEDURE: camdecmpsaux.init_and_close_em_submission_access(text, numeric, text, text)
+-- PROCEDURE: camdecmpsaux.init_and_close_em_submission_access(text, integer, text, text)
 
 DROP PROCEDURE IF EXISTS camdecmpsaux.init_and_close_em_submission_access(text, numeric, text, text);
+DROP PROCEDURE IF EXISTS camdecmpsaux.init_and_close_em_submission_access(text, integer, text, text);
 
 CREATE OR REPLACE PROCEDURE camdecmpsaux.init_and_close_em_submission_access(
 	v_sysdate text,
-	v_fac_id numeric,
+	v_fac_id integer,
 	INOUT v_result text,
 	INOUT v_error_msg text)
 LANGUAGE 'plpgsql'
@@ -89,7 +90,9 @@ BEGIN
 			FROM camdecmpsaux.vw_submission_window_job_open swjo
 			WHERE swjo.rpt_period_id = V_PERIOD_ID 
 	  		AND COALESCE(V_FAC_ID, swjo.FAC_ID) = swjo.FAC_ID
+			ORDER BY swjo.MON_PLAN_ID, swjo.em_sub_access_id NULLS FIRST
 		LOOP
+			V_SEND_INITIAL_WINDOW_NOTIFICATION := FALSE;
 			V_EM_SUB_ACCESS_ID := SUB_ACCESS_REC.em_sub_access_id;
 
 			IF V_EM_SUB_ACCESS_ID IS NULL THEN
@@ -119,20 +122,21 @@ BEGIN
 					'ECMPSOPN',
 					CURRENT_TIMESTAMP,
 					CASE WHEN V_PENDING = 'T' THEN 'PENDING' ELSE 'APPRVD' END,
-					CASE WHEN V_SYSDATE_AS_DATE < V_BEGINDATE OR V_PENDING = 'T' THEN NULL ELSE 'REQUIRE' END);
+					CASE WHEN V_SYSDATE_AS_DATE < V_BEGINDATE OR V_PENDING = 'T' THEN NULL ELSE 'REQUIRE' END)
+				RETURNING EM_SUB_ACCESS_ID INTO V_EM_SUB_ACCESS_ID;
 
-            -- Trigger collateral EM data updates for ESA changes
-            SELECT * INTO V_COLLATERAL_RESULT, V_COLLATERAL_ERROR_MSG
-            FROM camdecmpswks.update_collateral_em_data_for_esa_changes(SUB_ACCESS_REC.MON_PLAN_ID, V_PERIOD_ID::int);
+                -- Trigger collateral EM data updates for ESA changes
+                SELECT * INTO V_COLLATERAL_RESULT, V_COLLATERAL_ERROR_MSG
+                FROM camdecmpswks.update_collateral_em_data_for_esa_changes(SUB_ACCESS_REC.MON_PLAN_ID, V_PERIOD_ID::int);
 
-            IF V_COLLATERAL_RESULT = 'F' THEN
-                RAISE EXCEPTION 'Failed to update collateral EM data for ESA changes: %', V_COLLATERAL_ERROR_MSG;
-            END IF;
+                IF V_COLLATERAL_RESULT = 'F' THEN
+                    RAISE EXCEPTION 'Failed to update collateral EM data for ESA changes: %', V_COLLATERAL_ERROR_MSG;
+                END IF;
 
-            IF V_SYSDATE_AS_DATE >= V_BEGINDATE::date AND V_PENDING = 'F' THEN
-					-- send notifications when initial windows are created after the start of the reporting period
-					V_SEND_INITIAL_WINDOW_NOTIFICATION := TRUE;
-				END IF;
+                IF V_SYSDATE_AS_DATE >= V_BEGINDATE::date AND V_PENDING = 'F' THEN
+                        -- send notifications when initial windows are created after the start of the reporting period
+                        V_SEND_INITIAL_WINDOW_NOTIFICATION := TRUE;
+                END IF;
 
 			ELSE
 				-- window already exists; open it when it is time to do so (only if it is approved)
@@ -362,8 +366,9 @@ BEGIN
 					RAISE EXCEPTION 'Failed to update collateral EM data for ESA changes: %', V_COLLATERAL_ERROR_MSG;
 				END IF;
 
-				IF CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD IS NULL OR
-					CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD = 'NOLOAD' THEN
+				IF CLOSE_ACCESS_REC.EM_SUB_TYPE_CD = 'INITIAL' AND
+					(CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD IS NULL OR
+					 CLOSE_ACCESS_REC.SUBMISSION_STATUS_CD = 'NOLOAD') THEN
 					-- send extension notification for missing and failed submissions 					
 					CALL camdecmpsaux.ADD_WINDOW_EMAIL(156::numeric, 'submissionReminder',
 											CLOSE_ACCESS_REC.MON_PLAN_ID,
