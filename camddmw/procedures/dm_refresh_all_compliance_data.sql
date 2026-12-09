@@ -21,7 +21,37 @@ declare
     vErrorColumnName            text;
     vErrorConstraintName        text;
 begin
+	call camddmw.dm_refresh_allowance_compliance_dim_ams(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
     
+	call camddmw.dm_refresh_allowance_compliance_dim_nats(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    delete from camddmw.account_compliance_dim acd
+    	where acd.data_source = 'AMS'
+    		and not exists(select acb.account_comp_id 
+    						from camdsnap.account_compliance_balance_ss acb
+    							join camdsnap.account_compliance_ss ac
+    								on acb.account_comp_id = ac.account_comp_id
+    							join camdsnap.account_ss a
+    								on ac.account_id = a.account_id 
+    									and a.account_number = acd.account_number
+    							join camdsnap.compliance_period_ss cp
+    								on ac.comp_period_id = cp.comp_period_id
+    							join camdsnap.program_vintage_ss pv
+    								on cp.prg_vintage_id = pv.prg_vintage_id 
+    									and pv.prg_cd = acd.prg_code
+    									and pv.vintage_year = acd.op_year);
+    
+	call camddmw.dm_refresh_unit_compliance_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;   
+        
     -- Return Values
     errorJson_out := null;
     result_out := true;
