@@ -25,11 +25,31 @@ select  unp.up_id,
         unp.unit_monitor_cert_deadline,
         unp.emissions_recording_begin_date,
         unp.trueup_begin_year,
+        coalesce(unp.unit_monitor_cert_deadline,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then u.comr_op_date + 180 
+					else unp.unit_monitor_cert_deadline 
+				 end) as umcd_pyd,
+        coalesce(unp.emissions_recording_begin_date,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then u.comr_op_date + 180 
+					else unp.emissions_recording_begin_date 
+				 end) as erbd_pyd,
+        coalesce(unp.trueup_begin_year,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then extract(year from u.comr_op_date + 180) 
+					else unp.trueup_begin_year 
+				 end) as tby_pyd,
         null as first_optin_year,
         null as first_year_value,
         null as subsequent_year_value,
         now() as refresh_time
   from  camd.UNIT_PROGRAM unp
+		join  camd.UNIT u 
+			on unp.unit_id = u.unit_id
  where  unp.prg_cd not in ( 'ARP' )
 union
 select  unp.up_id,
@@ -57,15 +77,35 @@ select  unp.up_id,
         unp.unit_monitor_cert_deadline,
         unp.emissions_recording_begin_date,
         unp.trueup_begin_year,
+        coalesce(unp.unit_monitor_cert_deadline,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then u.comr_op_date + 180 
+					else unp.unit_monitor_cert_deadline 
+				 end) as umcd_pyd,
+        coalesce(unp.emissions_recording_begin_date,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then u.comr_op_date + 180 
+					else unp.emissions_recording_begin_date 
+				 end) as erbd_pyd,
+        coalesce(unp.trueup_begin_year,
+		         case 
+					when u.comr_op_date >= to_date('04/27/2011', 'mm/dd/yyyy') 
+						then extract(year from u.comr_op_date + 180) 
+					else unp.trueup_begin_year 
+				 end) as tby_pyd,
         aoa.first_optin_year,
         aoa.first_year_value,
         aoa.subsequent_year_value,
         now() as refresh_time
   from  camd.UNIT_PROGRAM  unp
+		join  camd.UNIT u 
+			on unp.unit_id = u.unit_id
         left join camdams.ARP_OPTIN_ALLOCATION aoa
-          on aoa.unit_id = unp.unit_id
+			on aoa.unit_id = unp.unit_id
         left join camdams.NOX_UNIT nun
-          on nun.unit_id = unp.unit_id
+			on nun.unit_id = unp.unit_id
  where  unp.prg_cd IN ( 'ARP' );
 
 
