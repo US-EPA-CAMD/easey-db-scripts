@@ -192,7 +192,7 @@ begin
 		and up.def_ind = 0
 		and not exists (select uos.uos_id from camdsnap.unit_op_status_ss uos where	uos.unit_id = up.unit_id and uos.op_status = 'CAN')
 		and (
-				(up.umcd_pyd is not null and up.erbd_pyd is not null)
+				(up.umcd_pyd is not null or up.erbd_pyd is not null)
 				or (coalesce(u.actual_90th_op_date, od90.nintieth_op_date) is not null)
 			)
 		and	(pc.os_ind = 0 or least(up.unit_monitor_cert_begin_date, up.umcd_pyd, up.erbd_pyd) <= to_date('09/30/' || y.year_to_load, 'MM/DD/YYYY'))
