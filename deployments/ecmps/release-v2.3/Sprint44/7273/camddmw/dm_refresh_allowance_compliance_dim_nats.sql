@@ -168,26 +168,39 @@ begin
                    and  (
                             exists
                             (
-                               select  1
-                                 from  camdnats.TARS_ALLW_DED exs
-                                where  substr( exs.acctnum_id, 1, 6 ) = substr( acc.acctnum_id, 1, 6 )
-                                  and  exs.compyear_dt::integer = sys.compyear_dt::integer
+                                select  1
+                                  from  camdnats.TARS_ALLW_DED exs
+                                 where  substr( exs.acctnum_id, 1, 6 ) = substr( acc.acctnum_id, 1, 6 )
+                                   and  exs.compyear_dt::integer = sys.compyear_dt::integer
+                            )
+                            and
+                            exists
+                            (
+                                select  1
+                                  from  camdsnap.UNIT_SS unt
+                                        join camddmw.PROGRAM_YEAR_DIM pyd 
+                                          on pyd.op_year = sys.compyear_dt::integer
+                                         and pyd.unit_id = unt.unit_id
+                                         and pyd.prg_code = acf.prg_code
+                                 where  unt.fac_id = acf.fac_id
+                                   and  pyd.compliance_ind = 1
+                                having  ( count( 1 ) > 1 ) 
                             )
                             or
                             exists
                             (
-                               select  1
-                                 from  camdnats.TTRANSACT exs
-                                where  exs.sellacct_id = acc.acctnum_id
-                                  and  exs.compyear_dt::integer = sys.compyear_dt::integer
+                                select  1
+                                  from  camdnats.TTRANSACT exs
+                                 where  exs.sellacct_id = acc.acctnum_id
+                                   and  exs.compyear_dt::integer = sys.compyear_dt::integer
                             )
                             or
                             exists
                             (
-                               select  1
-                                 from  camdnats.TARS_OVDFT_DED exs
-                                where  exs.acctnum_id = acc.acctnum_id
-                                  and  exs.compyear_dt::integer = sys.compyear_dt::integer
+                                select  1
+                                  from  camdnats.TARS_OVDFT_DED exs
+                                 where  substr( exs.acctnum_id, 1, 6 ) = substr( acc.acctnum_id, 1, 6 )
+                                   and  exs.compyear_dt::integer = sys.compyear_dt::integer
                             )
                         )
                    and  ( fullRefresh_in or ( acf.add_date >= incrementalRefreshDate_in ) )
