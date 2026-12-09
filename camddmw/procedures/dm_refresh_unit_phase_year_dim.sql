@@ -148,11 +148,7 @@ begin
 		userid = excluded.userid,
 		add_date = excluded.add_date
 	where unit_phase_year_dim.phase <> excluded.phase
-		or unit_phase_year_dim.prg_code <> excluded.prg_code
-		or unit_phase_year_dim.last_update_date <> excluded.last_update_date
-		or unit_phase_year_dim.data_source <> excluded.data_source
-		or unit_phase_year_dim.userid <> excluded.userid
-		or unit_phase_year_dim.add_date <> excluded.add_date;
+		or unit_phase_year_dim.last_update_date <> excluded.last_update_date;
 
 	result_out := true;
     
