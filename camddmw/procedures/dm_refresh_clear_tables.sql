@@ -100,10 +100,10 @@ begin
                 (
                     -- MONITOR_PLAN_REPORTING_FREQ_SS
                     select  1
-                      from  camdsnap.MONITOR_LOCATION_SS mpl
+                      from  camdsnap.MONITOR_LOCATION_SS ml
                             join camdsnap.MONITOR_PLAN_LOCATION_SS mpl using ( mon_loc_id )
                             join camdsnap.MONITOR_PLAN_REPORTING_FREQ_SS exs using ( mon_plan_id )
-                     where  mpl.unit_id = unf.unit_id
+                     where  ml.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
                 )
             or  exists
