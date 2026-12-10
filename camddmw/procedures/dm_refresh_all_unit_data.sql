@@ -20,7 +20,76 @@ declare
     vErrorTableName             text;
     vErrorColumnName            text;
     vErrorConstraintName        text;
-begin
+begin    
+    call camddmw.dm_refresh_clear_tables(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	raise exception '%-%', 'dm_refresh_clear_tables', errorJson_out;
+    end if;
+    
+    call camddmw.dm_refresh_program_year_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_unit_phase_year_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_unit_fact(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_unit_type_year_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_rep_year_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_owner_year_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_control_year_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_fuel_year_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_rep_display_fact(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_owner_display_fact(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_unit_fact_update_details(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_monitor_fact(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+    call camddmw.dm_refresh_unit_fact_stacks_pipes_update(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;    
     
     -- Return Values
     errorJson_out := null;
