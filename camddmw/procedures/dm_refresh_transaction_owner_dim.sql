@@ -531,12 +531,18 @@ begin
 		-- incremental refresh so use existing account_owner_id values when available
 		update camddmw.transaction_owner_dim tod	
 			set account_owner_id = tod_own.account_owner_id
-		from (select own_id, max(account_owner_id) as account_owner_id from transaction_owner_dim where account_owner_id is not null) tod_own
+		from (select own_id, max(account_owner_id) as account_owner_id 
+				from camddmw.transaction_owner_dim 
+				where account_owner_id is not null 
+				group by own_id) tod_own
 		where tod.account_owner_id is null and tod_own.own_id = tod.own_id;	
 		
 		update camddmw.transaction_owner_dim tod	
 			set account_owner_id = tod_ppl.account_owner_id
-		from (select ppl_id, max(account_owner_id) as account_owner_id from transaction_owner_dim where account_owner_id is not null) tod_ppl
+		from (select ppl_id, max(account_owner_id) as account_owner_id 
+				from camddmw.transaction_owner_dim 
+				where account_owner_id is not null 
+				group by ppl_id) tod_ppl
 		where tod.account_owner_id is null and tod_ppl.ppl_id = tod.ppl_id;
 	end if;	
 	
