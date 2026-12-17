@@ -21,8 +21,63 @@ declare
     vErrorColumnName            text;
     vErrorConstraintName        text;
 begin
+	RAISE INFO 'account_fact start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_account_fact(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;    
     
-    -- Return Values
+	RAISE INFO 'account_owner_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_account_owner_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+	RAISE INFO 'account_rep_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_account_rep_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+	RAISE INFO 'allowance_holding_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_allowance_holding_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+	RAISE INFO 'transaction_fact start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_transaction_fact(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+	RAISE INFO 'transaction_block_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_transaction_block_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+    
+	RAISE INFO 'transaction_owner_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_transaction_owner_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+        
+	RAISE INFO 'bank_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_bank_dim(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;
+        
+	RAISE INFO 'state_allocation_fact start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	call camddmw.dm_refresh_state_allocation_fact(errorJson_out, result_out);
+    if not result_out then
+    	return;
+    end if;    
+    
+    RAISE INFO 'allowance data load complete: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	
+	-- Return Values
     errorJson_out := null;
     result_out := true;
     
