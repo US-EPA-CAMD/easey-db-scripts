@@ -23,7 +23,17 @@ begin
 				extract(year from up.unit_monitor_cert_begin_date),
 				extract(year from up.erbd_pyd)
 			) as first_year, -- default first year to earlier of year umcbd and erbd
-			least(extract(year from up.end_date), extract(year from p.end_date)) as last_year
+			least(extract(year from up.end_date), extract(year from p.end_date)) as last_year,
+			up.optin_ind,
+			up.first_optin_year,
+			case 
+				when up.optin_ind = 1 and up.first_optin_year <= 2000
+					then (select min(upp.begin_year) 
+							from camdsnap.unit_program_phase_ss upp 
+							where upp.up_id = up.up_id 
+								and upp.phase = 'OPTIN')
+				else null
+			end as optin_phase_begin_year
         from camdsnap.unit_ss u
         inner join camdsnap.facility_ss f
         	on u.fac_id = f.fac_id
@@ -98,11 +108,16 @@ begin
 			first_year := greatest(first_year, 2003);
 		end if;
 
-		-- first possible year for OTC is 199 regardless of unit program dates	
+		-- first possible year for OTC is 1999 regardless of unit program dates	
 		if up_rec.prg_code = 'OTC' then
 			first_year := greatest(first_year, 1999);
 		end if;
-        
+		
+		-- first possible year for ARP for units that opted in in 2000 or earlier is determined by unit_program_phase data
+        if up_rec.prg_code = 'ARP' and up_rec.optin_ind = 1 and up_rec.first_optin_year <= 2000 then
+			first_year := greatest(first_year, up_rec.optin_phase_begin_year);
+		end if;
+		
 		return next;
 	end loop;
 end;
