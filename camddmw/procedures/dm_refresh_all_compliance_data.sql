@@ -21,17 +21,20 @@ declare
     vErrorColumnName            text;
     vErrorConstraintName        text;
 begin
+	RAISE INFO 'allowance_compliance_dim_ams start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
 	call camddmw.dm_refresh_allowance_compliance_dim_ams(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
     if not result_out then
     	return;
     end if;
     
+	RAISE INFO 'allowance_compliance_dim_nats start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
 	call camddmw.dm_refresh_allowance_compliance_dim_nats(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
     if not result_out then
     	return;
     end if;
     
-    delete from camddmw.account_compliance_dim acd
+    RAISE INFO 'account_compliance_dim clean up start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
+	delete from camddmw.account_compliance_dim acd
     	where acd.data_source = 'AMS'
     		and not exists(select acb.account_comp_id 
     						from camdsnap.account_compliance_balance_ss acb
@@ -47,10 +50,13 @@ begin
     									and pv.prg_cd = acd.prg_code
     									and pv.vintage_year = acd.op_year);
     
+	RAISE INFO 'unit_compliance_dim start: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss'); 
 	call camddmw.dm_refresh_unit_compliance_dim(fullRefresh_in, incrementalRefreshDate_in, errorJson_out, result_out);
     if not result_out then
     	return;
     end if;   
+        
+    RAISE INFO 'compliance data load complete: %', to_char(clock_timestamp(), 'mm/dd/yyyy hh24:mi:ss');   
         
     -- Return Values
     errorJson_out := null;

@@ -50,7 +50,7 @@ SELECT
             SELECT MAX(esa_max.access_begin_date) AS access_begin_date
               FROM camdecmpsaux.em_submission_access esa_max
              WHERE esa_max.mon_plan_id = em.mon_plan_id
-               AND esa_max.rpt_period_id = em.rpt_period_id           
+               AND esa_max.rpt_period_id = em.rpt_period_id
                AND (esa_max.sub_availability_cd <> 'DELETE' OR esa_max.sub_availability_cd IS null)
              GROUP BY esa_max.mon_plan_id, esa_max.rpt_period_id
              )
@@ -83,8 +83,27 @@ JOIN camdecmpsmd.em_sub_type_code stc USING (em_sub_type_cd)
 LEFT JOIN camdecmpsmd.submission_availability_code sac
     ON em.sub_availability_cd = sac.submission_availability_cd
 JOIN camd.plant pl USING(fac_id)
+-- Critical-error submissions aren't linked to the window; infer the latest one queued during it.
+LEFT JOIN LATERAL (
+    SELECT q.submission_id
+      FROM camdecmpsaux.submission_queue q
+      JOIN camdecmpsaux.submission_set s
+        ON s.submission_set_id = q.submission_set_id
+      JOIN camdecmpsmd.severity_code qsc
+        ON qsc.severity_cd = q.severity_cd
+     WHERE em.submission_id IS NULL
+       AND q.process_cd = 'EM'
+       AND q.status_cd = 'COMPLETE'
+       AND qsc.eval_status_cd = 'ERR'
+       AND s.mon_plan_id = em.mon_plan_id
+       AND q.rpt_period_id = em.rpt_period_id
+       AND q.queued_time >= em.access_begin_date
+       AND q.queued_time < em.access_end_date + 1
+     ORDER BY q.queued_time DESC
+     LIMIT 1
+) crit_sq ON TRUE
 LEFT JOIN camdecmpsaux.submission_queue sq
-    ON sq.submission_id = em.submission_id
+    ON sq.submission_id = COALESCE(em.submission_id, crit_sq.submission_id)
 LEFT JOIN camdecmpsaux.submission_set ss
     ON ss.submission_set_id = sq.submission_set_id
 LEFT JOIN camdecmpsmd.severity_code sc

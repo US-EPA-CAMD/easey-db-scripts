@@ -53,32 +53,40 @@ begin
                       from  camdsnap.UNIT_SS exs
                      where  exs.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- UNIT_PEOPLE_SS
                     select  1
                       from  camdsnap.UNIT_PEOPLE_SS exs
                      where  exs.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- UNIT_PROGRAM_SS
                     select  1
                       from  camdsnap.UNIT_PROGRAM_SS exs
                      where  exs.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- UNIT_OP_STATUS_SS
                     select  1
                       from  camdsnap.UNIT_OP_STATUS_SS exs
                      where  exs.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- UNIT_PROGRAM_EXEMPTION_SS
                     select  1
@@ -86,8 +94,10 @@ begin
                             join camdsnap.UNIT_PROGRAM_EXEMPTION_SS exs using ( up_id )
                      where  unp.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- FACILITY_SS
                     select  1
@@ -95,8 +105,10 @@ begin
                             join camdsnap.FACILITY_SS exs using ( fac_id )
                      where  unt.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- MONITOR_PLAN_REPORTING_FREQ_SS
                     select  1
@@ -105,8 +117,10 @@ begin
                             join camdsnap.MONITOR_PLAN_REPORTING_FREQ_SS exs using ( mon_plan_id )
                      where  ml.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- PROGRAM_SS
                     select  1
@@ -114,16 +128,20 @@ begin
                             join camdsnap.PROGRAM_SS exs using ( prg_id )
                      where  unp.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in or exs.update_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- ANNUAL_UNIT_DATA
                     select  1
                       from  camddmw.ANNUAL_UNIT_DATA exs
                      where  exs.unit_id = unf.unit_id
                        and  ( exs.add_date::date >= incrementalRefreshDate_in )
-                )
-            or  exists
+                );
+        delete
+          from  camddmw.UNIT_FACT unf
+         where  exists
                 (
                     -- ANNUAL_UNIT_DATA
                     select  1
@@ -134,7 +152,7 @@ begin
         
     else
         
-        raise exception 'Increamental Refreshes require a value for the incrementalRefreshDate_in parameter.';
+        raise exception 'Incremental Refreshes require a value for the incrementalRefreshDate_in parameter.';
         
     end if;
     
