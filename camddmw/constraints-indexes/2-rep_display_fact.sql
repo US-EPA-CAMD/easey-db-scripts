@@ -10,4 +10,4 @@ ALTER TABLE IF EXISTS camddmw.rep_display_fact
 	
 CREATE INDEX rep_display_fact_unit_account_alt_prm_prg_ix 
 	ON camddmw.rep_display_fact USING btree 
-	(unit_id, account_number, alt_display_block, alt_display_name, prm_display_block, prm_display_name, prg_code);
+	(unit_id, prg_code, account_number);

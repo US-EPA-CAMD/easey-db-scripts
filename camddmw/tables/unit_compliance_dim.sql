@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS camddmw.unit_compliance_dim
 (
-    unit_id double precision NOT NULL,
+    unit_id numeric(12,0) NOT NULL,
     op_year numeric(4,0) NOT NULL,
     opr_display character varying(1200) COLLATE pg_catalog."default",
     comp_plan_type_cd character varying(1000) COLLATE pg_catalog."default",
